@@ -152,16 +152,21 @@ export const checkBaseBranch: Rule = async ({ github }, o) => {
 
 export const checkSize: Rule = async (danger, o) => {
   const files = [...touchedFiles(danger), ...danger.git.deleted_files]
-  let total = 0
+  let added = 0
+  let deleted = 0
   for (const file of files) {
     if (matchesAny(file, o.sizeIgnoreGlobs)) continue
-    total += (await changes(danger, file)).filter(
-      (change) => change.type !== "normal",
-    ).length
+    for (const change of await changes(danger, file)) {
+      if (change.type === "add") added++
+      if (change.type === "del") deleted++
+    }
   }
-  if (total <= o.maxChangedLines) return []
+  // Deleted lines only count when added lines replace them: pure removals
+  // are skimmed, rewrites have to be compared line by line.
+  const counted = added + Math.min(added, deleted)
+  if (counted <= o.maxChangedLines) return []
   return [
-    `This PR changes ${total} lines (lockfiles excluded), over the ${o.maxChangedLines}-line limit. Consider splitting it into a stacked series.`,
+    `This PR adds ${added} and deletes ${deleted} lines (lockfiles excluded), which counts as ${counted}: over the ${o.maxChangedLines}-line limit. Consider splitting it into a stacked series.`,
   ]
 }
 
