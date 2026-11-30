@@ -14,6 +14,7 @@
     "type": "git",
     "url": "git+https://github.com/thelinguist/danger-rules.git"
   },
+  "publishConfig": { "access": "public" },
   "files": [
     "dist"
   ],
