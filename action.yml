@@ -1,0 +1,48 @@
+name: danger-rules
+description: Install dependencies and run Danger PR checks, on GitHub or Gitea.
+inputs:
+  package-manager:
+    description: pnpm, bun or npm. Default auto, from the lockfile.
+    default: auto
+  node-version:
+    description: Node.js version that runs Danger.
+    default: "26"
+runs:
+  using: composite
+  steps:
+    - id: pm
+      shell: bash
+      env:
+        INPUT: ${{ inputs.package-manager }}
+      run: |
+        pm="$INPUT"
+        if [ "$pm" = auto ]; then
+          if [ -f pnpm-lock.yaml ]; then pm=pnpm
+          elif [ -f bun.lock ]; then pm=bun
+          else pm=npm
+          fi
+        fi
+        echo "name=$pm" >> "$GITHUB_OUTPUT"
+    - if: steps.pm.outputs.name == 'pnpm'
+      uses: pnpm/action-setup@v4
+    - if: steps.pm.outputs.name == 'bun'
+      uses: oven-sh/setup-bun@v2
+    - uses: actions/setup-node@v5
+      with:
+        node-version: ${{ inputs.node-version }}
+    - shell: bash
+      env:
+        PM: ${{ steps.pm.outputs.name }}
+      run: |
+        case "$PM" in
+          pnpm) pnpm install --frozen-lockfile ;;
+          bun) bun install --frozen-lockfile ;;
+          npm) npm ci ;;
+          *) echo "Unsupported package-manager: $PM" >&2; exit 1 ;;
+        esac
+    - shell: bash
+      run: npx --no -- danger ci
+      env:
+        DANGER_GITHUB_API_TOKEN: ${{ github.token }}
+        # Danger talks to Gitea through its GitHub platform.
+        DANGER_GITHUB_API_BASE_URL: ${{ github.api_url }}

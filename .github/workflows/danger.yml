@@ -1,0 +1,25 @@
+name: Danger
+
+on:
+  # Not pull_request_target: that gives fork PRs a write token while running
+  # their code. See the README's Security section.
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: write # Danger's PR comment
+  statuses: write # Danger's commit status (GitHub only)
+
+jobs:
+  danger:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      # dangerfile.ts imports this package by name, so build it first.
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile && bun run build
+      # The action from this checkout, so every PR tests action.yml.
+      - uses: ./
