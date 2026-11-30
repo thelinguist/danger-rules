@@ -16,7 +16,7 @@ import {
   runRules,
   type DangerLike,
   type UserOptions,
-} from "./rules.js"
+} from "./rules"
 
 type Diff = { add?: string[]; del?: string[] }
 type MockOptions = {
