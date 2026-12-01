@@ -188,7 +188,28 @@ describe("checkSize", () => {
       created: { "b.ts": { add: lines(200) } },
       deleted: { "c.ts": { del: lines(101) } },
     })
-    expectOne(await checkSize(danger, pnpm), "changes 501 lines")
+    expectOne(
+      await checkSize(danger, pnpm),
+      "adds 400 and deletes 101 lines (lockfiles excluded), which counts as 501",
+    )
+  })
+
+  it.each([
+    [30, 900],
+    [0, 1200],
+  ])("passes mostly-deletion PRs (+%i -%i)", async (add, del) => {
+    const danger = mockDanger({
+      modified: { "a.ts": { add: lines(add), del: lines(del) } },
+    })
+    expect(await checkSize(danger, pnpm)).toEqual([])
+  })
+
+  it("counts a rewrite's deletions", async () => {
+    const danger = mockDanger({
+      modified: { "a.ts": { add: lines(400) } },
+      deleted: { "old.ts": { del: lines(400) } },
+    })
+    expectOne(await checkSize(danger, pnpm), "which counts as 800")
   })
 })
 

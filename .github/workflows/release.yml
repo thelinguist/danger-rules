@@ -23,11 +23,8 @@ jobs:
       - run: bun run build
       # The tag is the version; package.json stays at 0.0.0.
       - run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version
-      # Uses trusted publishing (OIDC) once it's set up on npmjs.com, and
-      # falls back to NPM_TOKEN before that (the package's first publish).
+      # Authenticates with trusted publishing (OIDC, via id-token: write); no token.
       - run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       - name: Move the major tag
         run: |
           major="${GITHUB_REF_NAME%%.*}"
