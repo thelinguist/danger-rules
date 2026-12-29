@@ -147,6 +147,15 @@ describe("PR metadata rules", () => {
     expectOne(messages, "add a PR description")
   })
 
+  it("passes a description at the max length and fails one over it", async () => {
+    const at = mockDanger({ pr: { body: "a".repeat(640) } })
+    expect(await checkDescription(at, pnpm)).toEqual([])
+    const over = mockDanger({ pr: { body: "a".repeat(641) } })
+    expectOne(await checkDescription(over, pnpm), "641 characters")
+    const custom = resolveOptions({ maxDescriptionLength: 1000 })
+    expect(await checkDescription(over, custom)).toEqual([])
+  })
+
   it.each([
     "fix: better notifs on ws",
     "feat(ui): Modals, more button variants",
