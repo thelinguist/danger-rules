@@ -16,6 +16,8 @@ export type PackageManager = "pnpm" | "bun" | "npm" | "yarn"
 
 export type Options = {
   minDescriptionLength: number
+  /** Keeps descriptions a high-level summary. */
+  maxDescriptionLength: number
   maxChangedLines: number
   defaultBranch: string
   packageManager: PackageManager
@@ -51,6 +53,7 @@ export function detectPackageManager(dir = process.cwd()): PackageManager {
 function defaultsFor(packageManager: PackageManager): Options {
   return {
     minDescriptionLength: 10,
+    maxDescriptionLength: 640,
     maxChangedLines: 500,
     defaultBranch: "main",
     packageManager,
@@ -129,10 +132,18 @@ async function changes(danger: DangerLike, file: string) {
 
 export const checkDescription: Rule = async ({ github }, o) => {
   if (!github?.pr) return []
-  if ((github.pr.body ?? "").trim().length >= o.minDescriptionLength) return []
-  return [
-    "Please add a PR description: what changed, why, and how you verified it.",
-  ]
+  const length = (github.pr.body ?? "").trim().length
+  if (length < o.minDescriptionLength) {
+    return [
+      "Please add a PR description: what changed, why, and how you verified it.",
+    ]
+  }
+  if (length > o.maxDescriptionLength) {
+    return [
+      `The PR description is ${length} characters, over the ${o.maxDescriptionLength}-character limit. Keep it a high-level summary: what changed, why, and how you verified it.`,
+    ]
+  }
+  return []
 }
 
 export const checkTitle: Rule = async ({ github }, o) => {
